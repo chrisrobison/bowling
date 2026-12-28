@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      # no dependencies to install
+      - run: npm test
+      - run: npm run build
+
+      - name: Check the bundled script parses
+        run: |
+          node -e "const h=require('fs').readFileSync('dist/index.html','utf8');require('fs').writeFileSync('dist/bundle.js',h.match(/<script>\n([\s\S]*)<\/script>/)[1])"
+          node --check dist/bundle.js
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.node == 24
+        with:
+          name: lane-12
+          path: dist/index.html
