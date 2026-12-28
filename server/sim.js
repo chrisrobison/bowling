@@ -3,13 +3,13 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const PH = require('../shared/physics.js');
+const PH = require('../shared/physics');
 const Rules = require('../shared/rules.js');
 
 // changes whenever the physics or rules source does
-const PHYSICS_VERSION = crypto.createHash('sha256')
-  .update(fs.readFileSync(path.join(__dirname, '../shared/physics.js')))
-  .update(fs.readFileSync(path.join(__dirname, '../shared/rules.js')))
+const shared = path.join(__dirname, '../shared');
+const PHYSICS_VERSION = ['namespace', 'constants', 'contacts', 'lane', 'world'].map(n => `physics/${n}.js`).concat('rules.js')
+  .reduce((hash, f) => hash.update(fs.readFileSync(path.join(shared, f))), crypto.createHash('sha256'))
   .digest('hex').slice(0, 12);
 
 const random = () => crypto.randomInt(0, 2 ** 47) / 2 ** 47;

@@ -9,12 +9,12 @@ const Match = require('./match.js');
 const { HttpError } = require('./errors.js');
 
 const root = path.join(__dirname, '..');
-// only these files are ever served
-const FILES = {
-  '/': 'public/index.html', '/index.html': 'public/index.html', '/style.css': 'public/style.css',
-  '/renderer.js': 'public/renderer.js', '/game.js': 'public/game.js', '/lobby.js': 'public/lobby.js',
-  '/shared/physics.js': 'shared/physics.js', '/shared/rules.js': 'shared/rules.js',
-};
+// only these files are ever served: the page, its stylesheet and the scripts it names
+const FILES = { '/': 'public/index.html', '/index.html': 'public/index.html', '/style.css': 'public/style.css' };
+for (const [, src] of fs.readFileSync(path.join(root, 'public/index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)) {
+  if (src.startsWith('../')) FILES[src.slice(2)] = src.slice(3);
+  else FILES[`/${src}`] = `public/${src}`;
+}
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript' };
 
 function readJson(req) {

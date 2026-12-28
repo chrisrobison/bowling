@@ -6,7 +6,7 @@
     npm test
 
 ## Layout
-- `public/`  browser code (renderer, game, menus)
+- `public/`  browser code: `renderer/`, `game/`, and `lobby.js` for the menus
 - `shared/`  physics and rules, used by both browser and server
 - `server/`  accounts, saved games, leagues, matches; all SQL is in `db.js`
 - `data/`    the SQLite database (back this up)
@@ -21,7 +21,7 @@
 - League mates can watch a week's replays once it closes or once they have finished it.
 
 ## Tuning
-- Oil wear: `OIL_WEAR` in `shared/physics.js`
+- Oil wear: `OIL_WEAR` in `shared/physics/lane.js`
 - Release variation: `VARIATION` in `shared/rules.js`
 
 ## Before putting it online
@@ -32,3 +32,11 @@
 
 ## Not built
 Password reset, leaving or removing members from a league, substitutes, team-versus-team live finals.
+
+## Single-file build
+
+`npm run build` writes `dist/index.html`, one file holding the page, styles and all scripts.
+It reads the script order from the tags in `public/index.html`, so add new files there.
+There is no transpiling or minifying, and development needs no build.
+
+Opened on its own, the file offers practice only. Accounts, leagues and live matches need the game server.
