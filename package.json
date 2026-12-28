@@ -1,0 +1,6 @@
+{
+  "name": "lane-12",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node server/server.js", "test": "node --test" }
+}

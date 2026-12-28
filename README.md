@@ -1,0 +1,34 @@
+# Lane 12
+
+3D bowling with saved games, leagues with handicaps, and live matches.
+
+    npm start    # http://127.0.0.1:3000  (Node 22.13 or later, nothing to install)
+    npm test
+
+## Layout
+- `public/`  browser code (renderer, game, menus)
+- `shared/`  physics and rules, used by both browser and server
+- `server/`  accounts, saved games, leagues, matches; all SQL is in `db.js`
+- `data/`    the SQLite database (back this up)
+
+## Rules as built
+- The server decides every saved roll. Practice mode runs in the browser and saves nothing.
+- League: one series per week, bowled any time. Each week lasts 7 days from when the season starts.
+- Handicap: percent x (base - average), never below 0. Until a full series is on record, the current one counts.
+- Unfinished games score what was bowled and do not count toward averages.
+- A point for each game and one for the series; ties split. Rosters lock when the season starts.
+- Match: one game each, alternating frames. After 5 idle minutes the waiting player can claim the win.
+- League mates can watch a week's replays once it closes or once they have finished it.
+
+## Tuning
+- Oil wear: `OIL_WEAR` in `shared/physics.js`
+- Release variation: `VARIATION` in `shared/rules.js`
+
+## Before putting it online
+- Serve over HTTPS and set `SECURE_COOKIE=1`. `HOST`, `PORT` and `DB_FILE` are also settable.
+- Sign-in attempts are limited per connecting address. Behind a reverse proxy every user shares one
+  address, so the limit in `server/server.js` must be changed to read the forwarded address.
+- Live updates use server-sent events held in memory, so run a single server process.
+
+## Not built
+Password reset, leaving or removing members from a league, substitutes, team-versus-team live finals.
