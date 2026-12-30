@@ -33,6 +33,19 @@
 ## Not built
 Password reset, leaving or removing members from a league, substitutes, team-versus-team live finals.
 
+## Apache + PHP hosting
+
+PHP starts the Node service when a request needs it, so nothing has to be kept running by hand.
+The host needs Node 22.13+, PHP 8.1+ with curl and `exec` enabled, and Apache with `mod_rewrite` and `.htaccess` allowed.
+
+1. Clone the project **outside** the web root, so the database can't be downloaded.
+2. Copy `deploy/php/index.php` and `.htaccess` into a web folder (any path, such as `/bowling/`).
+3. Copy `config.sample.php` there as `config.php` and set the two paths.
+4. Let the web server user write to `data/` and `dist/` in the project: `mkdir -p data dist && sudo chown www-data data dist`.
+
+To update, `git pull`; the service restarts and the page rebuilds on the next visit.
+If something fails, look in the PHP error log and `data/server.log`.
+
 ## Single-file build
 
 `npm run build` writes `dist/index.html`, one file holding the page, styles and all scripts.

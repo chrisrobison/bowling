@@ -101,7 +101,7 @@
 
   function leaveMatch() {
     if (!live) return;
-    live.stream.close(); clearTimeout(live.timer); live = null;
+    live.stream.close(); clearInterval(live.poll); clearTimeout(live.timer); live = null;
     $('matchbar').hidden = true;
   }
 
@@ -110,8 +110,11 @@
     const first = await G.api('GET', `/api/matches/${id}`);
     // rolls already thrown before we arrived are not replayed
     live = { id, seen: new Set(first.rolls.map(r => r.id)), busy: false, loaded: false };
-    live.stream = new EventSource(`/api/matches/${id}/events`);
-    live.stream.onmessage = () => refresh();
+    const stream = live.stream = new EventSource(`api/matches/${id}/events`);
+    stream.onmessage = () => refresh();
+    // hosts that can't stream (the PHP front door) refuse it: check every 2 seconds instead
+    const mine = live;
+    stream.onerror = () => { if (stream.readyState === EventSource.CLOSED && !mine.poll) mine.poll = setInterval(refresh, 2000); };
     close();
     await refresh();
   }

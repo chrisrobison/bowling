@@ -33,7 +33,7 @@ function readJson(req) {
   });
 }
 
-function createServer(db, { now = Date.now } = {}) {
+function createServer(db, { now = Date.now, trustProxy = false } = {}) {
   // live match updates (server-sent events): match id -> open responses
   const watchers = new Map();
   const notify = (matchId) => { for (const res of watchers.get(matchId) || []) res.write('data: changed\n\n'); };
@@ -50,7 +50,8 @@ function createServer(db, { now = Date.now } = {}) {
   // slows down password guessing: 20 sign-in attempts per address per 10 minutes
   const attempts = new Map();
   const limit = (req, kind = 'auth') => {
-    const key = `${kind}:${req.socket.remoteAddress}`, now = Date.now();
+    const from = trustProxy ? req.headers['x-forwarded-for'] : req.socket.remoteAddress;
+    const key = `${kind}:${from}`, now = Date.now();
     let a = attempts.get(key);
     if (!a || now > a.reset) attempts.set(key, a = { n: 0, reset: now + 6e5 });
     if (++a.n > 20) throw new HttpError(429, 'Too many attempts, try again later');
@@ -152,6 +153,11 @@ module.exports = createServer;
 
 if (require.main === module) {
   const db = openDb(process.env.DB_FILE || path.join(root, 'data/bowling.db'));
+  // SOCKET: listen on a local socket file, behind the PHP front door (which reports the visitor's address)
+  const socket = process.env.SOCKET;
   const port = +process.env.PORT || 3000, host = process.env.HOST || '127.0.0.1';
-  createServer(db).listen(port, host, () => console.log(`Lane 12 on http://${host}:${port}`));
+  const server = createServer(db, { trustProxy: !!socket });
+  const ready = () => console.log(`Lane 12 on ${socket || `http://${host}:${port}`}`);
+  if (socket) server.listen(socket, ready);
+  else server.listen(port, host, ready);
 }

@@ -2,7 +2,8 @@
 // ------------------------------------------------------------ online play
 // Motion is one record per 1/60 s: the ball then 10 pins, each [active, x, y, z, qx, qy, qz, qw].
 async function api(method, path, body) {
-  const res = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+  // a relative address, because the game may live in a subfolder
+  const res = await fetch(path.slice(1), { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
   const data = await res.json();
   if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { status: res.status });
   return data;
