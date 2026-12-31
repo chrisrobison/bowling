@@ -51,6 +51,14 @@ The host needs Node 22.13+, PHP 8.1+ with curl and `exec` enabled, and Apache wi
 4. Let the web server user write to `data/` and `dist/` in the project: `mkdir -p data dist && sudo chown www-data data dist`.
 
 To update, `git pull`; the service restarts and the page rebuilds on the next visit.
+
+Back up the database nightly with a cron job for a user who can read `data/`:
+
+    10 3 * * * /path/to/project/deploy/backup.sh /path/outside/the/web/root
+
+It writes one dated copy per day and never deletes old ones. To restore, stop the service
+(`kill` the process in `data/node.pid`), move `data/bowling.db`, `-wal` and `-shm` aside,
+copy a backup to `data/bowling.db`, and make `www-data` its owner.
 If something fails, look in the PHP error log and `data/server.log`.
 
 ## Single-file build
