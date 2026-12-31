@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const openDb = require('./db.js');
 const auth = require('./auth.js');
+const Account = require('./account.js');
+const sendmail = require('./mail.js');
 const { currentGame, startGame, bowl, reply } = require('./game.js');
 const League = require('./league.js');
 const Match = require('./match.js');
@@ -33,7 +35,8 @@ function readJson(req) {
   });
 }
 
-function createServer(db, { now = Date.now, trustProxy = false } = {}) {
+// mail and publicUrl (the address of the page, ending in /) are both needed for password reset
+function createServer(db, { now = Date.now, trustProxy = false, mail = null, publicUrl = null } = {}) {
   // live match updates (server-sent events): match id -> open responses
   const watchers = new Map();
   const notify = (matchId) => { for (const res of watchers.get(matchId) || []) res.write('data: changed\n\n'); };
@@ -66,10 +69,29 @@ function createServer(db, { now = Date.now, trustProxy = false } = {}) {
       const id = await (url === '/api/register' ? auth.register : auth.login)(db, body);
       return { body: { ok: true }, cookie: auth.startSession(db, id) };
     }
+    if (at === 'POST /api/forgot') {
+      limit(req, 'forgot');
+      Account.forgot(db, await readJson(req), { mail, publicUrl, now: now() });
+      return { body: { ok: true } };
+    }
+    if (at === 'POST /api/reset') {
+      limit(req, 'reset');
+      const id = await Account.reset(db, await readJson(req), { mail, now: now() });
+      return { body: { user: db.userName(id) }, cookie: auth.startSession(db, id) };
+    }
     const user = auth.userFor(db, req);
     if (!user) throw new HttpError(401, 'Please sign in');
     let m;
     if (at === 'POST /api/logout') { await readJson(req); return { body: { ok: true }, cookie: auth.endSession(db, req) }; }
+    if (at === 'GET /api/account') return { body: Account.view(db, user.id) };
+    if (at === 'POST /api/account/username') { limit(req); return { body: await Account.changeUsername(db, user.id, await readJson(req)) }; }
+    if (at === 'POST /api/account/email') { limit(req); return { body: await Account.changeEmail(db, user.id, await readJson(req), mail) }; }
+    if (at === 'POST /api/account/password') {
+      limit(req);
+      await Account.changePassword(db, user.id, await readJson(req), mail);
+      return { body: { ok: true }, cookie: auth.startSession(db, user.id) };
+    }
+    if (at === 'POST /api/account/signout-others') { await readJson(req); auth.endOtherSessions(db, user.id, req); return { body: { ok: true } }; }
     if (at === 'POST /api/play') return { body: { state: currentGame(db, user.id, await readJson(req), now()) } };
 
     if (at === 'GET /api/leagues') return { body: { leagues: db.myLeagues(user.id) } };
@@ -156,7 +178,12 @@ if (require.main === module) {
   // SOCKET: listen on a local socket file, behind the PHP front door (which reports the visitor's address)
   const socket = process.env.SOCKET;
   const port = +process.env.PORT || 3000, host = process.env.HOST || '127.0.0.1';
-  const server = createServer(db, { trustProxy: !!socket });
+  const { PUBLIC_URL, MAIL_FROM, SENDMAIL } = process.env;
+  const server = createServer(db, {
+    trustProxy: !!socket,
+    publicUrl: PUBLIC_URL && PUBLIC_URL.replace(/\/*$/, '/'),
+    mail: MAIL_FROM ? sendmail({ from: MAIL_FROM, command: SENDMAIL }) : null,
+  });
   const ready = () => console.log(`Lane 12 on ${socket || `http://${host}:${port}`}`);
   if (socket) server.listen(socket, ready);
   else server.listen(port, host, ready);

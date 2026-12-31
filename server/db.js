@@ -14,6 +14,8 @@ module.exports = function openDb(file) {
       salt BLOB NOT NULL, hash BLOB NOT NULL, created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS resets (
+      token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires INTEGER NOT NULL, created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS series (
       id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
       oil BLOB, created INTEGER NOT NULL);
@@ -39,7 +41,8 @@ module.exports = function openDb(file) {
       p1 INTEGER NOT NULL REFERENCES users(id), p2 INTEGER REFERENCES users(id),
       turn INTEGER, status TEXT NOT NULL, winner INTEGER, updated INTEGER NOT NULL);
   `);
-  // columns added after the first release of the series table
+  // columns added after the first release
+  if (!db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'email')) db.exec('ALTER TABLE users ADD COLUMN email TEXT');
   const have = new Set(db.prepare('PRAGMA table_info(series)').all().map(c => c.name));
   for (const col of ['league_id', 'week', 'match_id', 'handicap']) if (!have.has(col)) db.exec(`ALTER TABLE series ADD COLUMN ${col} INTEGER`);
 
@@ -56,7 +59,17 @@ module.exports = function openDb(file) {
     },
 
     userByName: (name) => get('SELECT * FROM users WHERE username = ?', name),
-    addUser: (name, salt, hash) => Number(run('INSERT INTO users (username, salt, hash, created) VALUES (?, ?, ?, ?)', name, salt, hash, Date.now()).lastInsertRowid),
+    userById: (id) => get('SELECT * FROM users WHERE id = ?', id),
+    usersByEmail: (email) => all('SELECT * FROM users WHERE email = ? COLLATE NOCASE LIMIT 5', email),
+    addUser: (name, salt, hash, email) => Number(run('INSERT INTO users (username, salt, hash, email, created) VALUES (?, ?, ?, ?, ?)', name, salt, hash, email || null, Date.now()).lastInsertRowid),
+    setUsername: (id, name) => run('UPDATE users SET username = ? WHERE id = ?', name, id),
+    setEmail: (id, email) => run('UPDATE users SET email = ? WHERE id = ?', email || null, id),
+    setPassword: (id, salt, hash) => run('UPDATE users SET salt = ?, hash = ? WHERE id = ?', salt, hash, id),
+    dropSessions: (userId, keep = '') => run('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?', userId, keep),
+    addReset: (tokenHash, userId, expires, created) => run('INSERT INTO resets VALUES (?, ?, ?, ?)', tokenHash, userId, expires, created),
+    reset: (tokenHash, now) => get('SELECT * FROM resets WHERE token_hash = ? AND expires > ?', tokenHash, now),
+    resetSince: (userId, since) => get('SELECT 1 FROM resets WHERE user_id = ? AND created > ?', userId, since),
+    dropResets: (userId) => run('DELETE FROM resets WHERE user_id = ?', userId),
     addSession: (tokenHash, userId, expires) => run('INSERT INTO sessions VALUES (?, ?, ?)', tokenHash, userId, expires),
     dropSession: (tokenHash) => run('DELETE FROM sessions WHERE token_hash = ?', tokenHash),
     sessionUser: (tokenHash) => get('SELECT u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires > ?', tokenHash, Date.now()),

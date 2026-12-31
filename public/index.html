@@ -49,7 +49,9 @@
       <div id="login">
         <input id="username" placeholder="Username" autocomplete="username" maxlength="24">
         <input id="password" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" maxlength="200">
+        <input id="email" type="email" placeholder="Email for a new account (for password reset)" autocomplete="email" maxlength="254">
         <button class="go" id="signin">Sign in</button> <button class="go" id="register">Create account</button>
+        <p><button type="button" class="link" id="forgot">Forgot my password</button></p>
       </div>
       <button class="go" id="continue" hidden>Leagues, matches and saved games</button>
       <p id="autherr"></p>
@@ -69,6 +71,7 @@
   <div class="card wide" id="lobbybody"></div>
 </div>
 <div id="matchbar" class="panel" hidden></div>
+<dialog id="dialog" class="card" aria-labelledby="dialogtitle"></dialog>
 <div id="fatal"></div>
 <script src="../shared/physics/namespace.js"></script>
 <script src="../shared/physics/constants.js"></script>
@@ -92,5 +95,6 @@
 <script src="game/input.js"></script>
 <script src="game/main.js"></script>
 <script src="lobby.js"></script>
+<script src="account.js"></script>
 </body>
 </html>

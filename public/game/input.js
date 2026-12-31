@@ -32,7 +32,7 @@ function moveStance(d) {
 }
 window.addEventListener('keydown', (e) => {
   if (e.target && ['INPUT', 'SELECT'].includes(e.target.tagName) && (e.key !== ' ' || e.target.type !== 'range')) return;
-  if (S.phase === 'intro' || $('lobby').classList.contains('show')) return;
+  if (S.phase === 'intro' || $('lobby').classList.contains('show') || $('dialog').open) return;
   switch (e.key) {
     case 'ArrowLeft': moveStance(1); e.preventDefault(); break;
     case 'ArrowRight': moveStance(-1); e.preventDefault(); break;
@@ -44,7 +44,7 @@ window.addEventListener('keydown', (e) => {
     case ' ': if (!e.repeat) { Sound.init(); startCharge(); } e.preventDefault(); break;
   }
 });
-window.addEventListener('keyup', (e) => { if (e.key === ' ' && S.phase !== 'intro' && !$('lobby').classList.contains('show')) { releaseBall(); e.preventDefault(); } });
+window.addEventListener('keyup', (e) => { if (e.key === ' ' && S.phase !== 'intro' && !$('lobby').classList.contains('show') && !$('dialog').open) { releaseBall(); e.preventDefault(); } });
 
 $('left').addEventListener('click', () => moveStance(1));
 $('right').addEventListener('click', () => moveStance(-1));

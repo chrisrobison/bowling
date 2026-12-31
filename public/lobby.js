@@ -35,6 +35,7 @@
     screen('Lane 12',
       button('Play a casual series', async () => { leaveMatch(); await G.play({}); close(); }),
       G.current() && button('Back to the lane', close),
+      button('Account', () => Account.open()),
       button('Sign out', async () => { await G.api('POST', '/api/logout', {}); location.reload(); }),
       h('h3', {}, 'Your leagues'),
       leagues.map(l => button(l.name, () => league(l.id))),

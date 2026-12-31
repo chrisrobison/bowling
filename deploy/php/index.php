@@ -6,6 +6,8 @@
 $config = (is_file(__DIR__ . '/config.php') ? require __DIR__ . '/config.php' : []) + [
     'app'  => dirname(__DIR__, 2),   // the project folder
     'node' => 'node',                // full path if PHP can't find it
+    'url'  => '',                    // the page's full address; with mail_from, turns on password reset
+    'mail_from' => '',               // sender of password reset mail
 ];
 $app    = rtrim($config['app'], '/');
 $node   = $config['node'];
@@ -39,9 +41,10 @@ function listening(string $socket): bool {
 }
 
 /** Make sure one up-to-date Node process is listening on the socket. */
-function ensureServer(string $app, string $node, string $data, string $socket): void {
+function ensureServer(string $app, string $node, string $data, string $socket, array $env): void {
     clearstatcache();
-    $code = newest(["$app/server", "$app/shared"]);
+    // a change to the settings restarts the service too
+    $code = max(newest(["$app/server", "$app/shared"]), is_file(__DIR__ . '/config.php') ? filemtime(__DIR__ . '/config.php') : 0);
     if (listening($socket) && filemtime($socket) >= $code) return;
 
     if (!function_exists('exec')) fail('PHP exec() is disabled on this host');
@@ -64,6 +67,7 @@ function ensureServer(string $app, string $node, string $data, string $socket): 
     $script = 'for f in /dev/fd/*; do n=${f##*/}; [ "$n" -gt 2 ] && eval "exec $n>&-"; done 2>/dev/null; '
         . 'cd ' . escapeshellarg($app) . ' || exit 1; '
         . 'SOCKET=' . escapeshellarg($socket) . ($secure ? ' SECURE_COOKIE=1' : '')
+        . implode('', array_map(fn($k, $v) => " $k=" . escapeshellarg($v), array_keys($env), $env))
         . ' nohup ' . escapeshellarg($node) . ' server/server.js >> ' . escapeshellarg("$data/server.log") . ' 2>&1 < /dev/null & '
         . 'echo $! > ' . escapeshellarg("$data/node.pid");
     exec('bash -c ' . escapeshellarg($script) . ' > /dev/null 2>&1');
@@ -110,7 +114,7 @@ if (str_starts_with($path, '/api/')) {
     // no held-open streams through PHP; 204 tells the page to check periodically instead
     if (preg_match('#^/api/matches/\d+/events$#', $path)) { http_response_code(204); exit; }
     if (!function_exists('curl_init')) fail('the PHP curl extension is missing');
-    ensureServer($app, $node, $data, $socket);
+    ensureServer($app, $node, $data, $socket, array_filter(['PUBLIC_URL' => $config['url'], 'MAIL_FROM' => $config['mail_from']]));
     proxy($path, $socket);
 } elseif (in_array($path, ['', '/', '/index.php'], true)) {
     $page = "$app/dist/index.html";

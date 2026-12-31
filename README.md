@@ -20,6 +20,13 @@
 - Match: one game each, alternating frames. After 5 idle minutes the waiting player can claim the win.
 - League mates can watch a week's replays once it closes or once they have finished it.
 
+## Accounts
+- The Account button in the menu changes username, email and password, and signs out other devices.
+- "Forgot my password" emails a one-use link that lasts 60 minutes. It only works for accounts with an email address.
+- Email needs `PUBLIC_URL` (the page's full address), `MAIL_FROM` and a working `sendmail`.
+  With Apache + PHP, set `url` and `mail_from` in `config.php` instead. Without them, reset is turned off.
+- Email addresses are not verified.
+
 ## Tuning
 - Oil wear: `OIL_WEAR` in `shared/physics/lane.js`
 - Release variation: `VARIATION` in `shared/rules.js`
@@ -31,7 +38,7 @@
 - Live updates use server-sent events held in memory, so run a single server process.
 
 ## Not built
-Password reset, leaving or removing members from a league, substitutes, team-versus-team live finals.
+Email verification, deleting an account, leaving or removing members from a league, substitutes, team-versus-team live finals.
 
 ## Apache + PHP hosting
 

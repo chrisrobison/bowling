@@ -115,3 +115,12 @@
   .card .msg { color: var(--gold); min-height: 1.4em; font-size: 13px; }
   #matchbar { position: fixed; left: 50%; top: 100px; transform: translateX(-50%); z-index: 4; padding: 7px 14px; font-size: 13px; white-space: nowrap; }
   #matchbar .btn { margin-left: 10px; background: rgba(255,255,255,0.1); border: 1px solid var(--line); color: #fff; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+
+  /* dialog: password reset and account settings */
+  dialog.card { color: inherit; text-align: left; touch-action: auto; }
+  dialog.card::backdrop { background: rgba(2,2,6,0.75); }
+  dialog.card form { flex-direction: column; align-items: stretch; }
+  dialog.card form input { width: 100%; }
+  dialog.card form .btn { align-self: flex-start; }
+  dialog.card .close { float: right; margin: 0; }
+  .card .link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; }

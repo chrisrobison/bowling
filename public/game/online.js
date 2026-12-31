@@ -102,7 +102,7 @@ async function watch(roll, done) {
 async function signIn(path) {
   $('autherr').textContent = '';
   try {
-    await api('POST', path, { username: $('username').value, password: $('password').value });
+    await api('POST', path, { username: $('username').value, password: $('password').value, email: $('email').value });
     $('password').value = '';
     Sound.init();
     $('login').hidden = true; $('continue').hidden = false; $('menu').hidden = false;
